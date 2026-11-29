@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FirstTry — EV Charging Assurance (SYNTHETIC)</title>
+  <style>
+    :root {
+      --bg: #0b1020; --card: #131a2e; --border: #253052; --text: #e6ecff;
+      --muted: #8ea0c8; --green: #22c55e; --amber: #f59e0b; --red: #ef4444; --blue: #38bdf8;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); }
+    header { padding: 14px 20px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; }
+    .badge { font-size: 11px; padding: 3px 8px; border-radius: 999px; background: #1e293b; color: var(--blue); border: 1px solid var(--border); font-weight: 600; }
+    .controls { display: flex; gap: 8px; flex-wrap: wrap; padding: 12px 20px; border-bottom: 1px solid var(--border); background: #0e1528; }
+    button { background: #1e293b; color: var(--text); border: 1px solid var(--border); padding: 8px 12px; border-radius: 6px; cursor: pointer; font-weight: 600; }
+    button:hover { border-color: var(--blue); }
+    .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; padding: 14px 20px; }
+    .kpi { background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 10px 14px; }
+    .kpi .label { font-size: 11px; color: var(--muted); text-transform: uppercase; }
+    .kpi .val { font-size: 22px; font-weight: 700; margin-top: 4px; }
+    .split { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; padding: 0 20px 20px; }
+    .pane { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 14px; min-height: 360px; }
+    .pane h2 { margin: 0 0 12px; font-size: 16px; display: flex; justify-content: space-between; }
+    .row { border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; margin-bottom: 10px; background: #0f172a; }
+    .row-top { display: flex; justify-content: space-between; font-weight: 700; margin-bottom: 6px; }
+    .pill { padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; }
+    .HEALTHY, .NONE { background: rgba(34,197,94,0.15); color: var(--green); }
+    .VEHICLE_LIMITED, .NO_TECHNICIAN_DISPATCH { background: rgba(56,189,248,0.15); color: var(--blue); }
+    .DELIVERY_LOSS, .DISPATCH_TECHNICIAN, .ALERT { background: rgba(239,68,68,0.18); color: var(--red); }
+    .SUPPLY_LIMITED, .INVESTIGATE_SUPPLY, .UNKNOWN { background: rgba(245,158,11,0.18); color: var(--amber); }
+    .meta { font-size: 12px; color: var(--muted); }
+    .why-card { margin-top: 6px; padding: 6px 8px; border-radius: 6px; background: #131c33; border-left: 3px solid var(--blue); font-size: 12px; color: #cbd5e1; }
+    .why-card.abstain { border-left-color: var(--amber); }
+    .why-card.fault { border-left-color: var(--red); }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <strong>FirstTry</strong> — Real-Time EV Charging Assurance
+      <span class="badge">SYNTHETIC DEMO DATA</span>
+    </div>
+    <div class="meta">Stream: <span id="connStatus">connecting...</span></div>
+  </header>
+
+  <div class="controls">
+    <button onclick="runOverlapDemo()" style="border-color: var(--blue); background: #162447;">▶ 1-Click Overlapping Demo</button>
+    <button onclick="runScenario('healthy')">Healthy (120/115/114)</button>
+    <button onclick="runScenario('vehicle_limited')">Vehicle Limited (120/35/34)</button>
+    <button onclick="runScenario('vehicle_limited_low')">Vehicle Limited Low (120/12/11)</button>
+    <button onclick="runScenario('delivery_loss')">Delivery Loss (120/100/20)</button>
+    <button onclick="runScenario('delivery_loss_partial')">Delivery Loss Partial (120/100/60)</button>
+    <button onclick="runScenario('supply_limited')">Supply Limited (60/100/58)</button>
+    <button onclick="runScenario('stale_vehicle')">Stale Vehicle (Silent)</button>
+    <button onclick="runScenario('conflicting')">Conflicting (120/100/118)</button>
+  </div>
+
+  <div class="kpis">
+    <div class="kpi"><div class="label">Sessions Seen (SYNTHETIC)</div><div class="val" id="kpiSessions">0</div></div>
+    <div class="kpi"><div class="label">False Dispatches Avoided (SYNTHETIC)</div><div class="val" id="kpiAvoided">0</div></div>
+    <div class="kpi"><div class="label">Assumed Truck-Roll Savings (SYNTHETIC)</div><div class="val" id="kpiSavings">$0</div><div class="meta">Assumed $150/roll</div></div>
+    <div class="kpi"><div class="label">NOC Would Dispatch (SYNTHETIC)</div><div class="val" id="kpiNocDisp">0</div></div>
+    <div class="kpi"><div class="label">Tickets Created (SYNTHETIC)</div><div class="val" id="kpiTickets">0</div></div>
+  </div>
+
+  <div class="split">
+    <div class="pane">
+      <h2>Conventional NOC <span class="meta" id="nocRule">Independent raw EVSE</span></h2>
+      <div id="nocList"></div>
+    </div>
+    <div class="pane">
+      <h2>FirstTry Assurance <span class="meta">Offered / Requested / Delivered</span></h2>
+      <div id="ftList"></div>
+    </div>
+  </div>
+
+  <script>
+    const sessions = new Map();
+    const baselineSessions = new Map();
+    let ticketsCount = 0;
+
+    async function refreshBaseline() {
+      try {
+        const res = await fetch('/baseline_sessions');
+        if (!res.ok) return;
+        const data = await res.json();
+        if (data.rule) document.getElementById('nocRule').textContent = `Rule: ${data.rule}`;
+        for (const s of (data.sessions || [])) {
+          baselineSessions.set(s.session_id, s);
+        }
+        render();
+      } catch (_) {}
+    }
+
+    const ASSUMED_TRUCK_ROLL_USD = 150;
+
+    function explainWhy(ev) {
+      const o = ev.offered_kw, r = ev.requested_kw, d = ev.delivered_kw;
+      if (ev.diagnosis === 'VEHICLE_LIMITED') {
+        return { cls: '', text: `Why: requested (${r} kW) < offered (${o} kW) - tol, and delivered (${d} kW) matches request · ${ev.confidence} confidence` };
+      }
+      if (ev.diagnosis === 'DELIVERY_LOSS') {
+        const ref = Math.min(o, r);
+        const reason = ev.evidence_status === 'EVSE_FAULT_STATUS'
+          ? `EVSE reported Faulted status (${o}/${r}/${d} kW)`
+          : `delivered (${d} kW) < min(offered, requested) (${ref} kW) - tol`;
+        return { cls: 'fault', text: `Why: ${reason} · ${ev.confidence} confidence` };
+      }
+      if (ev.diagnosis === 'SUPPLY_LIMITED') {
+        return { cls: 'abstain', text: `Why: offered (${o} kW) < requested (${r} kW) - tol, delivered (${d} kW) tracks site offer · ${ev.confidence} confidence` };
+      }
+      if (ev.diagnosis === 'UNKNOWN') {
+        return { cls: 'abstain', text: `Abstained (${ev.evidence_status}): telemetry incomplete/stale/conflicting — no ticket issued · ${ev.confidence} confidence` };
+      }
+      return { cls: '', text: `Why: offered (${o} kW), requested (${r} kW), and delivered (${d} kW) agree within tolerance · ${ev.confidence} confidence` };
+    }
+
+    function render() {
+      const noc = document.getElementById('nocList');
+      const ft = document.getElementById('ftList');
+      noc.innerHTML = '';
+      ft.innerHTML = '';
+      let avoided = 0, nocDisp = 0;
+
+      for (const b of Array.from(baselineSessions.values()).reverse()) {
+        if (b.would_dispatch) nocDisp++;
+        const ftEv = sessions.get(b.session_id);
+        const isStaleMiss = ftEv && ftEv.diagnosis === 'UNKNOWN' && ['STALE_VEHICLE', 'STALE_EVSE', 'STALE_BOTH', 'NO_VEHICLE_TELEMETRY'].includes(ftEv.evidence_status);
+        const badgeCls = b.would_dispatch ? 'ALERT' : (isStaleMiss ? 'UNKNOWN' : 'HEALTHY');
+        const badgeText = b.would_dispatch ? 'DISPATCH_TECHNICIAN (LOW POWER)' : (isStaleMiss ? 'SILENT MISS (NO STALE CHECK)' : 'OK');
+        noc.innerHTML += `
+          <div class="row">
+            <div class="row-top">
+              <span>${b.session_id}</span>
+              <span class="pill ${badgeCls}">${badgeText}</span>
+            </div>
+            <div class="meta">Delivered: <b>${b.delivered_kw} kW</b> · Requested: <i>blind (raw EVSE only)</i></div>
+          </div>`;
+      }
+
+      for (const ev of Array.from(sessions.values()).reverse()) {
+        const createsTicket = ev.diagnosis === 'DELIVERY_LOSS' || (ev.diagnosis === 'SUPPLY_LIMITED' && ev.confidence === 'HIGH');
+        if (ev.baseline_would_dispatch && !createsTicket && ['VEHICLE_LIMITED', 'HEALTHY', 'SUPPLY_LIMITED'].includes(ev.diagnosis)) {
+          avoided++;
+        }
+        const why = explainWhy(ev);
+
+        ft.innerHTML += `
+          <div class="row">
+            <div class="row-top">
+              <span>${ev.session_id} (rev ${ev.revision})</span>
+              <span class="pill ${ev.diagnosis}">${ev.diagnosis} · ${ev.confidence}</span>
+            </div>
+            <div class="meta">
+              Offered: <b>${ev.offered_kw} kW</b> · Requested: <b>${ev.requested_kw} kW</b> · Delivered: <b>${ev.delivered_kw} kW</b><br/>
+              Evidence: ${ev.evidence_status} · Action: <span class="pill ${ev.recommended_action}">${ev.recommended_action}</span>
+            </div>
+            <div class="why-card ${why.cls}">${why.text}</div>
+          </div>`;
+      }
+
+      document.getElementById('kpiSessions').textContent = sessions.size;
+      document.getElementById('kpiAvoided').textContent = avoided;
+      document.getElementById('kpiSavings').textContent = `$${(avoided * ASSUMED_TRUCK_ROLL_USD).toLocaleString()}`;
+      document.getElementById('kpiNocDisp').textContent = nocDisp;
+      document.getElementById('kpiTickets').textContent = ticketsCount;
+    }
+
+    async function runScenario(name) {
+      await fetch('/scenario', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({scenario: name, sessions: 1, duration_s: 12.0})
+      });
+    }
+
+    async function runOverlapDemo() {
+      for (const sc of ['vehicle_limited_low', 'delivery_loss_partial', 'supply_limited', 'stale_vehicle']) {
+        await runScenario(sc);
+      }
+    }
+
+    setInterval(refreshBaseline, 1000);
+    refreshBaseline();
+
+    const es = new EventSource('/events');
+    es.onopen = () => document.getElementById('connStatus').textContent = 'connected';
+    es.onerror = () => document.getElementById('connStatus').textContent = 'reconnecting...';
+    es.onmessage = (e) => {
+      const msg = JSON.parse(e.data);
+      if (msg.kind === 'assurance') {
+        sessions.set(msg.data.session_id, msg.data);
+        refreshBaseline();
+      } else if (msg.kind === 'ticket') {
+        ticketsCount++;
+        render();
+      }
+    };
+  </script>
+</body>
+</html>

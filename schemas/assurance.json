@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "AssuranceEvent",
+  "type": "object",
+  "required": [
+    "event_id",
+    "session_id",
+    "attempt_id",
+    "revision",
+    "site_id",
+    "vehicle_id",
+    "connector_id",
+    "diagnosis",
+    "confidence",
+    "offered_kw",
+    "requested_kw",
+    "delivered_kw",
+    "recommended_action",
+    "evidence_status",
+    "baseline_would_dispatch",
+    "event_time",
+    "emitted_at"
+  ],
+  "properties": {
+    "event_id": { "type": "string", "minLength": 1 },
+    "session_id": { "type": "string", "minLength": 1 },
+    "attempt_id": { "type": "integer", "minimum": 1 },
+    "revision": { "type": "integer", "minimum": 1 },
+    "site_id": { "type": "string", "minLength": 1 },
+    "vehicle_id": { "type": "string", "minLength": 1 },
+    "connector_id": { "type": "string", "minLength": 1 },
+    "diagnosis": {
+      "type": "string",
+      "enum": ["HEALTHY", "VEHICLE_LIMITED", "DELIVERY_LOSS", "SUPPLY_LIMITED", "UNKNOWN"]
+    },
+    "confidence": { "type": "string", "enum": ["HIGH", "MEDIUM", "LOW"] },
+    "offered_kw": { "type": "number", "minimum": 0 },
+    "requested_kw": { "type": "number", "minimum": 0 },
+    "delivered_kw": { "type": "number", "minimum": 0 },
+    "recommended_action": { "type": "string" },
+    "evidence_status": { "type": "string" },
+    "baseline_would_dispatch": { "type": "boolean" },
+    "event_time": { "type": "string", "format": "date-time" },
+    "emitted_at": { "type": "string", "format": "date-time" }
+  }
+}

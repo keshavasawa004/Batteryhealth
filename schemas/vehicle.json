@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "VehicleTelemetry",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "event_id",
+    "event_type",
+    "event_time",
+    "vehicle_id",
+    "site_id",
+    "id_tag",
+    "seq",
+    "soc_pct",
+    "battery_temp_c",
+    "requested_kw"
+  ],
+  "properties": {
+    "schema_version": { "type": "string", "const": "1.0" },
+    "event_id": { "type": "string", "minLength": 1 },
+    "event_type": { "type": "string", "const": "VEHICLE_TELEMETRY" },
+    "event_time": { "type": "string", "format": "date-time" },
+    "vehicle_id": { "type": "string", "minLength": 1 },
+    "site_id": { "type": "string", "minLength": 1 },
+    "id_tag": { "type": "string", "minLength": 1 },
+    "seq": { "type": "integer", "minimum": 0 },
+    "soc_pct": { "type": "number", "minimum": 0, "maximum": 100 },
+    "battery_temp_c": { "type": "number" },
+    "requested_kw": { "type": "number", "minimum": 0 }
+  }
+}

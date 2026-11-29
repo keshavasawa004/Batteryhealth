@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "EvseTelemetry",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "event_id",
+    "event_type",
+    "event_time",
+    "connector_id",
+    "site_id",
+    "id_tag",
+    "transaction_id",
+    "seq",
+    "status",
+    "offered_kw",
+    "delivered_kw"
+  ],
+  "properties": {
+    "schema_version": { "type": "string", "const": "1.0" },
+    "event_id": { "type": "string", "minLength": 1 },
+    "event_type": { "type": "string", "const": "EVSE_TELEMETRY" },
+    "event_time": { "type": "string", "format": "date-time" },
+    "connector_id": { "type": "string", "minLength": 1 },
+    "site_id": { "type": "string", "minLength": 1 },
+    "id_tag": { "type": "string", "minLength": 1 },
+    "transaction_id": { "type": "string", "minLength": 1 },
+    "seq": { "type": "integer", "minimum": 0 },
+    "status": { "type": "string", "minLength": 1 },
+    "offered_kw": { "type": "number", "minimum": 0 },
+    "delivered_kw": { "type": "number", "minimum": 0 }
+  }
+}
