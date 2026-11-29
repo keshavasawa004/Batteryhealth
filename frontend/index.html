@@ -60,7 +60,7 @@
   <div class="kpis">
     <div class="kpi"><div class="label">Sessions Seen (SYNTHETIC)</div><div class="val" id="kpiSessions">0</div></div>
     <div class="kpi"><div class="label">False Dispatches Avoided (SYNTHETIC)</div><div class="val" id="kpiAvoided">0</div></div>
-    <div class="kpi"><div class="label">Assumed Truck-Roll Savings (SYNTHETIC)</div><div class="val" id="kpiSavings">$0</div><div class="meta">Assumed $150/roll</div></div>
+    <div class="kpi"><div class="label">Estimated visit savings (synthetic)</div><div class="val" id="kpiSavings">—</div><label class="meta">Cost per technician visit (₹) <input id="visitCost" type="number" min="0" step="0.01" placeholder="Enter cost" oninput="render()"></label></div>
     <div class="kpi"><div class="label">NOC Would Dispatch (SYNTHETIC)</div><div class="val" id="kpiNocDisp">0</div></div>
     <div class="kpi"><div class="label">Tickets Created (SYNTHETIC)</div><div class="val" id="kpiTickets">0</div></div>
   </div>
@@ -94,7 +94,7 @@
       } catch (_) {}
     }
 
-    const ASSUMED_TRUCK_ROLL_USD = 150;
+    const inr = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 2 });
 
     function explainWhy(ev) {
       const o = ev.offered_kw, r = ev.requested_kw, d = ev.delivered_kw;
@@ -163,7 +163,8 @@
 
       document.getElementById('kpiSessions').textContent = sessions.size;
       document.getElementById('kpiAvoided').textContent = avoided;
-      document.getElementById('kpiSavings').textContent = `$${(avoided * ASSUMED_TRUCK_ROLL_USD).toLocaleString()}`;
+      const cost = document.getElementById('visitCost');
+      document.getElementById('kpiSavings').textContent = cost.value && cost.validity.valid ? inr.format(avoided * cost.valueAsNumber) : '—';
       document.getElementById('kpiNocDisp').textContent = nocDisp;
       document.getElementById('kpiTickets').textContent = ticketsCount;
     }
